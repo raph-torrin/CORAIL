@@ -2,6 +2,7 @@ import Pkg
 Pkg.activate(joinpath(@__DIR__, ".."))
 using NCDatasets
 using DelimitedFiles
+
 """
 Executer pour creer un faux MNT et un fichier de réseau
  de balises simples pour verifier que l'outil fonctionne.
@@ -18,8 +19,8 @@ mkpath(network_dir)
 nc_path = joinpath(source_dir, "bathy_flat_2500.nc")
 balise_path = joinpath(network_dir, "balise_square.txt")
 
-# --- Bathymétrie Plane ---
-# création du cadre
+# --- Bathymétrie ---
+# grille
 lons = collect(range(0, 0.2, length=100))
 lats = collect(range(0, 0.2, length=100))
 
@@ -39,7 +40,7 @@ v_lat[:] = lats
 v_z[:, :] = bathy_data
 close(ds)
 
-# --- Génération du Réseau "SquareFlat" ---
+# --- Génération du Réseau ---
 lat0, lon0 = 0.1, 0.1
 d = 0.01
 

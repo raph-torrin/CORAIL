@@ -79,7 +79,7 @@ perte de transmission, temps de trajet et trajectoire du rayon.
 """
 function compute_link(i, j, lons, lats, bathy_grid, config::RayConfig)
     
-    x_raw, topo_raw, _, _ = EPR_Geodesy.extract_topo_profile(
+    x_raw, topo_raw, _, _ = extract_topo_profile(
         bathy_grid, lons[i], lats[i], lons[j], lats[j]
     )
 
@@ -231,7 +231,7 @@ end
 """
 function check_link_fast(lonA, latA, lonB, latB, bathy_grid, config::RayConfig)
     # Extraction bathymétrique
-    x_raw, topo_raw, _, _ = EPR_Geodesy.extract_topo_profile(bathy_grid, lonA, latA, lonB, latB)
+    x_raw, topo_raw, _, _ = extract_topo_profile(bathy_grid, lonA, latA, lonB, latB)
     
     dist_horiz_m = x_raw[end]
     if dist_horiz_m > config.dmax
@@ -242,12 +242,12 @@ function check_link_fast(lonA, latA, lonB, latB, bathy_grid, config::RayConfig)
     zB = abs(topo_raw[end]) - config.h_trep
     
     # Ray tracing
-    rays, _ = EPR_Geodesy.compute_eigenrays(dist_horiz_m, zA, zB, config)
+    rays, _ = compute_eigenrays(dist_horiz_m, zA, zB, config)
     
     # Test d'intersection
     idx_unique = unique(k -> x_raw[k], 1:length(x_raw))
     itp = DataInterpolations.LinearInterpolation(topo_raw[idx_unique], x_raw[idx_unique])
-    is_blocked = EPR_Geodesy.check_ray_topo_intersection(rays[1], itp, x_raw[1], x_raw[end])
+    is_blocked = check_ray_topo_intersection(rays[1], itp, x_raw[1], x_raw[end])
     
     return !is_blocked
 end

@@ -1,7 +1,7 @@
 import Pkg
 Pkg.activate(joinpath(@__DIR__, ".."))
-include(joinpath(@__DIR__, "..", "src", "EPR_Geodesy.jl"))
-using .EPR_Geodesy
+include(joinpath(@__DIR__, "..", "src", "CORAIL.jl"))
+using .CORAIL
 using Rasters
 
 """
@@ -16,10 +16,10 @@ Renvoie 4 matrices qui caractérisent le réseau :
 Renvoie également un fichier .gmt listant les paires communicantes pour plot_map.sh.
 """
 
-env, ray, phys, _ = EPR_Geodesy.load_config()
+env, ray, phys, _ = CORAIL.load_config()
 
 bathy_grid = Raster(env.grd_path)
 
 # Exécution
-@time D, TL, A, T_ray = EPR_Geodesy.compute_network_visibility(
+@time D, TL, A, T_ray = CORAIL.compute_network_visibility(
     bathy_grid, env.network_file_in, env.out_dir, ray)

@@ -1,4 +1,3 @@
-
 #-----------------------
 # FONCTIONS GÉODÉSIQUES
 #-----------------------
@@ -163,7 +162,7 @@ function extract_topo_profile(bathy_grid, lonA, latA, lonB, latB)
             
             # Calcul cumulatif de la distance Haversine
             if last_lon !== nothing
-                delta_d = EPR_Geodesy.haversine_dist(last_lat, last_lon, lat, lon)
+                delta_d = haversine_dist(last_lat, last_lon, lat, lon)
                 cumul_dist += delta_d
             end
             

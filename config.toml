@@ -4,12 +4,21 @@
 
 [Environment]
 # Choix du réseau actif pour le calcul actuel
+
 n_bal=2
+
 # Laisser vide ("") pour utiliser le MNT par défaut
+
 grd_path = "data/source/AUV_Bathymetry_EPR_Wu2022G3_low1.nc"
 
+# Origine du repère cartésien local
+lat0  = 9.854430
+lon0  = -104.294092
+h0    = 2512.76
+alpha = -9.0
+
 # --- Liste des Réseaux disponibles ---
-# ajouter autant de réseaux que souhaité
+
 [Networks.1]
 name    = "2D"
 network = "network_2D.txt"
@@ -18,6 +27,8 @@ network = "network_2D.txt"
 name    = "East"
 network = "network_E.txt"
 
+
+# --- Parametres Acoustics ---
 [Acoustics]
 f             = 20000.0
 h_trep        = 3.5
