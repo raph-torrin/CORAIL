@@ -1,0 +1,27 @@
+# =========================
+# Fichier de Configuration
+# =========================
+
+[Environment]
+# Choix du réseau actif pour le calcul actuel
+n_bal=2
+# Laisser vide ("") pour utiliser le MNT par défaut
+grd_path = "data/source/AUV_Bathymetry_EPR_Wu2022G3_low1.nc"
+
+# --- Liste des Réseaux disponibles ---
+# ajouter autant de réseaux que souhaité
+[Networks.1]
+name    = "2D"
+network = "network_2D.txt"
+
+[Networks.2]
+name    = "East"
+network = "network_E.txt"
+
+[Acoustics]
+f             = 20000.0
+h_trep        = 3.5
+dmax          = 3000.0
+nbeams        = 2000        
+ds            = 10
+max_angle_deg = 25.0
