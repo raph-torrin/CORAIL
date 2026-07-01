@@ -53,7 +53,6 @@ rayon-topographie est détecté, et `false` sinon.
 function check_ray_topo_intersection(ray, itp_topo, x_min, x_max)
     for pt in ray.path
 
-        # Sécurité pour ne pas interpoler en dehors des bornes du profil bathymétrique
         if pt.x < x_min || pt.x > x_max
             continue
         end
@@ -91,13 +90,15 @@ function compute_link(i, j, lons, lats, bathy_grid, config::RayConfig)
     
     d_3d = sqrt(dist_horiz_m^2 + (zB - zA)^2)
 
-    default_ret = (i=i, j=j, d_m=d_3d, rejected=true, has_ray=false, blocked=false, tl_db=Inf, t_ray=NaN, ray_x=Float64[], ray_z=Float64[])
+    default_ret = (i=i, j=j, d_m=d_3d, rejected=true, has_ray=false, blocked=false, 
+                   tl_db=Inf, t_ray=NaN, min_clearance=NaN, 
+                   ray_x=Float64[], ray_z=Float64[])
 
     if d_3d > config.dmax
         return default_ret
     end
 
-    itp_linear = DataInterpolations.CubicSpline(topo_raw, x_raw)
+    itp_linear = DataInterpolations.LinearInterpolation(topo_raw, x_raw)
     rays, _ = compute_eigenrays(dist_horiz_m, zA, zB, config)
     
     if isempty(rays)
@@ -109,9 +110,22 @@ function compute_link(i, j, lons, lats, bathy_grid, config::RayConfig)
     is_blocked = check_ray_topo_intersection(ray, itp_linear, x_min, x_max)
     tl_val = is_blocked ? Inf : 20.0 * log10(dist_horiz_m)
 
+    min_clearance = Inf
+    if !is_blocked
+        for pt in ray.path
+            if x_min <= pt.x <= x_max
+                z_topo = itp_linear(pt.x)
+                dz = pt.z - z_topo
+                if dz < min_clearance
+                    min_clearance = dz
+                end
+            end
+        end
+    end
+
     return ( 
         i = i, j = j, d_m = d_3d, rejected = false, has_ray = true, 
-        blocked = is_blocked, tl_db = tl_val, t_ray = ray.time,
+        blocked = is_blocked, tl_db = tl_val, t_ray = ray.time, min_clearance = min_clearance,
         ray_x = [pt.x for pt in ray.path], ray_z = [pt.z for pt in ray.path]
     )
 end
@@ -133,10 +147,12 @@ visualisation cartographique.
 function compute_network_visibility(bathy_grid, network_file::String, out_dir::String, config::RayConfig)
     mkpath(out_dir)
 
-    dist_file = joinpath(out_dir, "output_dist.txt")
-    tl_file   = joinpath(out_dir, "output_tl.txt")
-    com_file  = joinpath(out_dir, "output_com.txt")
-    gmt_file  = joinpath(out_dir, "links.gmt")
+    dist_file      = joinpath(out_dir, "output_dist.txt")
+    tl_file        = joinpath(out_dir, "output_tl.txt")
+    com_file       = joinpath(out_dir, "output_com.txt")
+    tray_file      = joinpath(out_dir, "output_tray.txt")
+    clearance_file = joinpath(out_dir, "output_clearance.txt")
+    gmt_file       = joinpath(out_dir, "links.gmt")
 
     data = readdlm(network_file)
     n = size(data, 1)
@@ -145,18 +161,18 @@ function compute_network_visibility(bathy_grid, network_file::String, out_dir::S
 
     println("\n===== Synthèse =====")
 
-    Link = NamedTuple{(:i, :j, :d_m, :rejected, :has_ray, :blocked, :tl_db, :t_ray, :ray_x, :ray_z), 
-                          Tuple{Int, Int, Float64, Bool, Bool, Bool, Float64, Float64, Vector{Float64}, Vector{Float64}}}  # jsp pourquoi c'est mieux mais apparemment ça marche bien
+    Link = NamedTuple{(:i, :j, :d_m, :rejected, :has_ray, :blocked, :tl_db, :t_ray, :min_clearance, :ray_x, :ray_z), 
+                      Tuple{Int, Int, Float64, Bool, Bool, Bool, Float64, Float64, Float64, Vector{Float64}, Vector{Float64}}}  
     
     pairs = [(i, j) for i in 1:n for j in (i+1):n]
     n_pairs = length(pairs)
     
     links = Vector{Link}(undef, n_pairs)
     
-    # Exécution multi-thread -> `julia --threads=6` pour moi
-    # prépa du compilateur
+    # Échauffement du compilateur
     _ = compute_link(pairs[1][1], pairs[1][2], lons, lats, bathy_grid, config)
-    # Exécution multithreadée réelle
+    
+    # Exécution multithreadée
     @time begin
         Threads.@threads for k in 1:n_pairs
             i, j = pairs[k]
@@ -169,17 +185,18 @@ function compute_network_visibility(bathy_grid, network_file::String, out_dir::S
     n_free     = count(link -> link.has_ray && !link.blocked, links)
     n_blocked  = count(link -> link.has_ray && link.blocked, links)
 
-    println("\nNombre de balises détectés : $n")
+    println("\nNombre de balises détectées : $n")
     println("Baselines excédant la portée : $n_rejected")
     println("Rais acoustiques modélisés : $n_rays")
     println("Communications établies : $n_free")
     println("Liaisons bloquées : $n_blocked")
 
     # Matrices de sortie
-    D     = zeros(Float64, n, n)
-    TL    = fill(Inf, n, n)
-    T_ray = fill(NaN, n, n)
-    A     = falses(n, n)
+    D         = zeros(Float64, n, n)
+    TL        = fill(Inf, n, n)
+    T_ray     = fill(NaN, n, n)
+    Clearance = fill(NaN, n, n)
+    A         = falses(n, n)
 
     for i in 1:n
         TL[i, i] = 0.0
@@ -191,21 +208,24 @@ function compute_network_visibility(bathy_grid, network_file::String, out_dir::S
         D[i, j] = D[j, i] = link.d_m
 
         if link.has_ray && !link.blocked
-            TL[i, j]    = TL[j, i]    = round(link.tl_db, sigdigits = 3)
-            T_ray[i, j] = T_ray[j, i] = link.t_ray
-            A[i, j]     = A[j, i]     = true
+            TL[i, j]        = TL[j, i]        = round(link.tl_db, sigdigits = 3)
+            T_ray[i, j]     = T_ray[j, i]     = link.t_ray
+            Clearance[i, j] = Clearance[j, i] = round(link.min_clearance, digits = 3)
+            A[i, j]         = A[j, i]         = true
         end
     end
 
+    # Sauvegardes
     writedlm(dist_file, D)
     writedlm(tl_file, TL)
     writedlm(com_file, Int.(A))
+    writedlm(tray_file, T_ray)
+    writedlm(clearance_file, Clearance)
 
     export_gmt_segments(network_file, com_file, gmt_file)
     
     return D, TL, A, T_ray 
 end
-
 """
 Évalue rapidement si la communication passe (true) ou est bloquée (false).
 """
