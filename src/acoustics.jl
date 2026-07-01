@@ -9,11 +9,10 @@ Base.@kwdef struct MunkSSP <: UnderwaterAcoustics.DepthDependent
     e::Float64  = 0.00737
     c1::Float64 = 1500.0
     z1::Float64 = 1300.0
-    B::Float64  = 1300.0
 end
 
 function (ssp::MunkSSP)(pos)
-    eta = 2.0 * (-pos.z - ssp.z1) / ssp.B
+    eta = 2.0 * (-pos.z - ssp.z1) / ssp.z1
     return ssp.c1 * (1.0 + ssp.e * (eta - 1.0 + exp(-eta)))
 end
 """
@@ -169,10 +168,10 @@ function compute_network_visibility(bathy_grid, network_file::String, out_dir::S
     
     links = Vector{Link}(undef, n_pairs)
     
-    # Échauffement du compilateur
+    # chauffe du compilateur
     _ = compute_link(pairs[1][1], pairs[1][2], lons, lats, bathy_grid, config)
     
-    # Exécution multithreadée
+    # exécution multithreadée
     @time begin
         Threads.@threads for k in 1:n_pairs
             i, j = pairs[k]
@@ -226,8 +225,9 @@ function compute_network_visibility(bathy_grid, network_file::String, out_dir::S
     
     return D, TL, A, T_ray 
 end
+
 """
-Évalue rapidement si la communication passe (true) ou est bloquée (false).
+Évalue rapidement si la communication passe (true) ou est bloquée (false) pour les taches plus simples.
 """
 function check_link_fast(lonA, latA, lonB, latB, bathy_grid, config::RayConfig)
     # Extraction bathymétrique
@@ -243,9 +243,6 @@ function check_link_fast(lonA, latA, lonB, latB, bathy_grid, config::RayConfig)
     
     # Ray tracing
     rays, _ = EPR_Geodesy.compute_eigenrays(dist_horiz_m, zA, zB, config)
-    if isempty(rays)
-        return false
-    end
     
     # Test d'intersection
     idx_unique = unique(k -> x_raw[k], 1:length(x_raw))
@@ -278,23 +275,4 @@ function perturb_positions(lats::Vector{Float64}, lons::Vector{Float64}, radius_
         lons_p[i] = lons[i] + dlon
     end
     return lats_p, lons_p
-end
-
-"""
-Ajoute des contours sur la heatmap de sensibility_position.jl
-"""
-function highlight_cells(p, x_centers, y_centers; color=:red, linewidth=1.0, offset=0.4)
-    rectangle(x, y) = Shape(
-        x .+ [-offset, offset, offset, -offset, -offset], 
-        y .+ [-offset, -offset, offset, offset, -offset]
-    )
-
-    for (cx, cy) in zip(x_centers, y_centers)
-        plot!(p, rectangle(cx, cy), 
-              fillalpha=0.0,       
-              linecolor=color,     
-              linewidth=linewidth,
-              label=nothing)       
-    end
-    return p
 end

@@ -1,3 +1,7 @@
+
+#-----------------------
+# FONCTIONS GÉODÉSIQUES
+#-----------------------
 function haversine_dist(lat1, lon1, lat2, lon2)
     R = 6371000.0
     
@@ -75,6 +79,9 @@ function cartesian_to_spherical(x1, x2, x3, config::ModelConfig; degrees=true)
     return (lat, lon, z)
 end
 
+#-----------------------
+# FONCTION POUR PLOT SUR GMT
+#-----------------------
 function export_gmt_segments(balise_file, com_file, output_gmt_file)
     # Chargement des coordonnées et de la matrice
     data = readdlm(balise_file)
@@ -98,6 +105,9 @@ function export_gmt_segments(balise_file, com_file, output_gmt_file)
 end
 
 
+#-----------------------------------
+# EXTRACTION DE PROFIL BATHYMETRIQUE
+#-----------------------------------
 """
 Extrait un profil topographique ou bathymétrique entre deux points géographiques
 à partir d'une grille raster au format NetCDF.

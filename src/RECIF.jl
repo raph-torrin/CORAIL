@@ -1,4 +1,4 @@
-module EPR_Geodesy
+module CORAIL
 
 using AcousticRayTracers
 using DataInterpolations
@@ -15,7 +15,7 @@ using PyCall
 const PROJECT_ROOT = normpath(joinpath(@__DIR__, ".."))
 
 @kwdef struct RayConfig
-    ssp                  = EPR_Geodesy.MunkSSP() 
+    ssp                  = CORAIL.MunkSSP() 
     f::Float64           = 20000.0
     h_trep::Float64      = 3.5
     dmax::Float64        = 5000.0
@@ -26,7 +26,7 @@ const PROJECT_ROOT = normpath(joinpath(@__DIR__, ".."))
     atol::Float64        = 1e-7
 end
 
-# On met le réseau "SquareFlat" par défaut, avec la bathy plate
+# On met le réseau "SquareFlat" par défaut, avec une bathy plate
 @kwdef struct EnvConfig
     n_bal::Int = 0
     network_name::String    = "SquareFlat"
@@ -39,12 +39,12 @@ end
 end
 
 """
-Lit le fichier config.toml et retourne les trois objets de configuration, 
+Lit le fichier config.toml et retourne les objets de configuration, 
 ainsi que le dictionnaire complet des réseaux.
 """
 function load_config(toml_path::String = joinpath(PROJECT_ROOT, "config.toml"))
     if !isfile(toml_path)
-        @warn "Fichier $toml_path introuvable. Utilisation de l'environnement de test (SquareFlat)."
+        @warn "Fichier $toml_path introuvable. Utilisation de l'environnement de test."
         return EnvConfig(), RayConfig(), Dict{Int, NamedTuple}()
     end
 
@@ -63,7 +63,7 @@ function load_config(toml_path::String = joinpath(PROJECT_ROOT, "config.toml"))
 
     # EnvConfig
     env_dict = get(parsed, "Environment", Dict())
-    # Si le TOML n'a pas n_bal, on bascule sur l'environnement de test (ex: 0)
+    # Si le TOML n'a pas n_bal, on bascule sur l'environnement de test
     n_bal_user = get(env_dict, "n_bal", 0) 
     
     if !haskey(networks_dict, n_bal_user) && n_bal_user != 0
@@ -71,7 +71,6 @@ function load_config(toml_path::String = joinpath(PROJECT_ROOT, "config.toml"))
     end
     
     if n_bal_user == 0
-        # Réseau de secours statique si le TOML pointe sur 0
         net_name = "SquareFlat"
         net_network = "network_square.txt"
     else
@@ -81,7 +80,6 @@ function load_config(toml_path::String = joinpath(PROJECT_ROOT, "config.toml"))
     
     grd_path_user = get(env_dict, "grd_path", "")
     
-    # Si l'utilisateur a laissé vide, on prend la bathy plate par défaut.
     final_grd_path = isempty(grd_path_user) ? joinpath(PROJECT_ROOT, "data", "source", "bathy_flat_2500.nc") : grd_path_user
     
     env = EnvConfig(
@@ -93,7 +91,7 @@ function load_config(toml_path::String = joinpath(PROJECT_ROOT, "config.toml"))
         out_dir = joinpath(PROJECT_ROOT, "data", "network", net_name, "out")
     )
     
-    # 3. Construction de RayConfig et ModelConfig
+    # Construction de RayConfig
     ac_dict = get(parsed, "Acoustics", Dict())
     ray = RayConfig(
         f         = get(ac_dict, "f", 20000.0),
@@ -110,9 +108,9 @@ end
 export haversine_dist, spherical_to_cartesian, cartesian_to_spherical 
 export extract_topo_profile
 export MunkSSP, compute_eigenrays, check_ray_topo_intersection, compute_link, compute_network_visibility
-export highlight_cells, perturb_positions, check_link_fast
+export perturb_positions, check_link_fast
 export export_gmt_segments
-export ModelConfig, RayConfig, EnvConfig
+export RayConfig, EnvConfig
 export load_config
 
 include("other.jl")
