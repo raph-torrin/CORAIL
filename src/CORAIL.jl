@@ -2,7 +2,6 @@ module CORAIL
 
 using AcousticRayTracers
 using DataInterpolations
-using Extents
 using NCDatasets
 using Rasters
 using UnderwaterAcoustics
@@ -108,13 +107,14 @@ function load_config(toml_path::String = joinpath(PROJECT_ROOT, "config.toml"))
 end
 
 export haversine_dist, spherical_to_cartesian, cartesian_to_spherical 
-export extract_topo_profile
-export MunkSSP, compute_eigenrays, check_ray_topo_intersection, compute_link, compute_network_visibility
-export perturb_positions, check_link_fast
+export extract_topo_profile, plot_eigenray
+export MunkSSP, compute_eigenrays, check_ray_topo_intersection
+export compute_link, compute_network_visibility
+export perturb_positions, check_link_fast, monte_carlo_position, ssp_stability
 export export_gmt_segments
-export RayConfig, EnvConfig
-export load_config
+export RayConfig, EnvConfig, load_config 
 
 include("other.jl")
+include("sensitivity_test.jl")
 include("acoustics.jl")
 end

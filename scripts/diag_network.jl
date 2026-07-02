@@ -16,7 +16,7 @@ Renvoie 4 matrices qui caractérisent le réseau :
 Renvoie également un fichier .gmt listant les paires communicantes pour plot_map.sh.
 """
 
-env, ray, phys, _ = CORAIL.load_config()
+env, ray, _ = CORAIL.load_config()
 
 bathy_grid = Raster(env.grd_path)
 

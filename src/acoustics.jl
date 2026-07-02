@@ -172,11 +172,9 @@ function compute_network_visibility(bathy_grid, network_file::String, out_dir::S
     _ = compute_link(pairs[1][1], pairs[1][2], lons, lats, bathy_grid, config)
     
     # exécution multithreadée
-    @time begin
-        Threads.@threads for k in 1:n_pairs
-            i, j = pairs[k]
-            links[k] = compute_link(i, j, lons, lats, bathy_grid, config)
-        end
+    Threads.@threads for k in 1:n_pairs
+        i, j = pairs[k]
+        links[k] = compute_link(i, j, lons, lats, bathy_grid, config)
     end
 
     n_rejected = count(link -> link.rejected, links)

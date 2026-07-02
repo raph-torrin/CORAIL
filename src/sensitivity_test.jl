@@ -222,10 +222,6 @@ function monte_carlo_position(
     return nothing
 end
 
-using DataInterpolations
-using CairoMakie
-
-export plot_eigenray
 
 function plot_eigenray(bathy_grid, env::EnvConfig, ray_cfg::RayConfig, name_A::String, name_B::String)
 
