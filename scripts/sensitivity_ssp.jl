@@ -12,7 +12,7 @@ Z_MEAN       = 2550.0
 CONST_DC_DZ  = 2 * 1500 / 1300 * (1 - exp(-2 * (Z_MEAN - 1300) / 1300))
 
 out_data_path = joinpath(env.root_dir, "data", "network_ssp_stability.txt")
-out_fig_path  = joinpath(env.root_dir, "figures", "network_ssp_stability.png")
+out_fig_path  = joinpath(env.root_dir, "figures", "network_ssp_stability.pdf")
 
 println("Chargement du MNT")
 @time bathy_grid = read(Raster(env.grd_path))

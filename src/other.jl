@@ -7,7 +7,7 @@ function haversine_dist(lat1, lon1, lat2, lon2)
     dlat = lat2 - lat1
     dlon = lon2 - lon1
     
-    # Formule de Haversine
+    # Formule haversine
     a = sind(dlat / 2)^2 + cosd(lat1) * cosd(lat2) * sind(dlon / 2)^2
     c = 2 * atan(sqrt(a), sqrt(1 - a))
     
@@ -17,7 +17,7 @@ end
 """
 Convertit des coordonnées (lat, lon, z) vers un repère cartésien local (x1, x2, x3) NED.
 """
-function spherical_to_cartesian(lat, lon, z, config::ModelConfig; degrees=true)
+function spherical_to_cartesian(lat, lon, z, config::EnvConfig; degrees=true)
     R_EARTH = 6371000.0
 
     lat0 = config.lat0
@@ -49,7 +49,7 @@ end
 """
 Convertit des coordonnées cartésiennes (x1, x2, x3) vers (lat, lon, z).
 """
-function cartesian_to_spherical(x1, x2, x3, config::ModelConfig; degrees=true)
+function cartesian_to_spherical(x1, x2, x3, config::EnvConfig; degrees=true)
     R_EARTH = 6371000.0
     lat0 = config.lat0
     lon0 = config.lon0
@@ -80,7 +80,7 @@ end
 
 #-----------------------
 # FONCTION POUR PLOT SUR GMT
-#-----------------------
+#-------------------------
 function export_gmt_segments(balise_file, com_file, output_gmt_file)
     # Chargement des coordonnées et de la matrice
     data = readdlm(balise_file)
@@ -89,7 +89,7 @@ function export_gmt_segments(balise_file, com_file, output_gmt_file)
     A = readdlm(com_file, Bool)
     n = length(lons)
     
-    # Écriture au format multi-segments GMT
+    # Écriture au format lisible par GMT
     open(output_gmt_file, "w") do f
         for i in 1:n
             for j in (i+1):n
@@ -121,26 +121,17 @@ calculée par incréments successifs avec la formule de Haversine.
 function extract_topo_profile(bathy_grid, lonA, latA, lonB, latB)
 
     ras = bathy_grid
-    ext = Extents.extent(ras)
-    
-    # Verif que le transect est inclus dans la grille
-    if !(ext.X[1] <= lonA <= ext.X[2] && ext.Y[1] <= latA <= ext.Y[2])
-        error("Le point A est hors du domaine.")
-    end
-    if !(ext.X[1] <= lonB <= ext.X[2] && ext.Y[1] <= latB <= ext.Y[2])
-        error("Le point B est hors du domaine.")
-    end
 
     # Détermination du pas d'échantillonnage
-    dx = abs(step(dims(ras, X)))
-    dy = abs(step(dims(ras, Y)))
-    spanx = abs(lonB - lonA) 
-    spany = abs(latB - latA)
-    npts = ceil(Int, max(spanx / dx, spany / dy)) + 1
+    dx      = abs(step(dims(ras, X)))
+    dy      = abs(step(dims(ras, Y)))
+    spanx   = abs(lonB - lonA) 
+    spany   = abs(latB - latA)
+    npts    = ceil(Int, max(spanx / dx, spany / dy)) + 1
 
     # Discrétisation spatiale en vecteurs
-    lons = range(lonA, lonB; length=npts)
-    lats = range(latA, latB; length=npts)
+    lons    = range(lonA, lonB; length=npts)
+    lats    = range(latA, latB; length=npts)
 
     x_out   = zeros(Float64, npts)
     z_out   = zeros(Float64, npts)
@@ -148,7 +139,7 @@ function extract_topo_profile(bathy_grid, lonA, latA, lonB, latB)
     lat_out = zeros(Float64, npts)
     
     valid_count = 0
-    cumul_dist = 0.0
+    cumul_dist  = 0.0
     
     # Dernières coordonnées valides pour l'incrémentation de la distance
     last_lon, last_lat = nothing, nothing
@@ -161,12 +152,12 @@ function extract_topo_profile(bathy_grid, lonA, latA, lonB, latB)
             valid_count += 1
             
             # Calcul cumulatif de la distance Haversine
-            if last_lon !== nothing
-                delta_d = haversine_dist(last_lat, last_lon, lat, lon)
+            if last_lon   !== nothing
+                delta_d     = haversine_dist(last_lat, last_lon, lat, lon)
                 cumul_dist += delta_d
             end
             
-            last_lon, last_lat = lon, lat
+            last_lon, last_lat   = lon, lat
             lon_out[valid_count] = lon
             lat_out[valid_count] = lat
             z_out[valid_count]   = Float64(val)

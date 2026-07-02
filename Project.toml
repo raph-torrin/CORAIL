@@ -1,0 +1,12 @@
+[deps]
+AcousticRayTracers = "4fc4fbda-03ee-4929-b565-b3d9b12bdf79"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+DataInterpolations = "82cc6244-b520-54b8-b5a6-8a565e85f1d0"
+DelimitedFiles = "8bb1440f-4735-579b-a4ab-409b98df4dab"
+Extents = "411431e0-e8b7-467b-b5e0-f676ba4f2910"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+NCDatasets = "85f8d34a-cbdd-5861-8df4-14fed0d494ab"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Rasters = "a3a2b9e3-a471-40c9-b274-f788e487c689"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+UnderwaterAcoustics = "0efb1f7a-1ce7-46d2-9f48-546a4c8fbb99"

@@ -1,7 +1,3 @@
-# Dans src/EPR_Geodesy.jl
-
-export check_networks_ssp_stability
-
 """
 Calcule la proportion de liaisons effectives pour tous les réseaux configurés 
 en fonction du gradient de vitesse du son, puis génère le graphique réseau 
@@ -194,11 +190,11 @@ function monte_carlo_position(
     Colorbar(fig[1, 2], hm, label = "Probabilité")
 
     # Surbrillance des liens de référence
-    ϵ = 0.04
+    margin = 0.04
     for i in 1:n, j in 1:n
         if A_ref[i, j]
-            x0, x1 = j - 0.5 + ϵ, j + 0.5 - ϵ
-            y0, y1 = i - 0.5 + ϵ, i + 0.5 - ϵ
+            x0, x1 = j - 0.5 + margin, j + 0.5 - margin
+            y0, y1 = i - 0.5 + margin, i + 0.5 - margin
             lines!(ax, [x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], color = :red, linewidth = 2.0)
         end
     end
@@ -209,7 +205,7 @@ function monte_carlo_position(
     mkpath(out_fig_dir)
     mkpath(out_data_dir)
 
-    out_img_path = joinpath(out_fig_dir, "heatmap_position.png")
+    out_img_path = joinpath(out_fig_dir, "heatmap_position.pdf")
     save(out_img_path, fig, px_per_unit = 2)
     println("Graphique sauvegardé dans : ", out_img_path)
 
@@ -293,7 +289,7 @@ function plot_eigenray(bathy_grid, env::EnvConfig, ray_cfg::RayConfig, name_A::S
     axislegend(ax, position = :rt)
 
     # --- SAUVEGARDE ---
-    fig_path = joinpath(env.root_dir, "figures", "ray_bathy_$(name_A)_$(name_B).png")
+    fig_path = joinpath(env.root_dir, "figures", "ray_bathy_$(name_A)_$(name_B).pdf")
     mkpath(dirname(fig_path))
     save(fig_path, fig, px_per_unit = 2)
     println("Figure sauvegardée dans : $fig_path")
